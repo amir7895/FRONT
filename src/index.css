@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@import "tailwindcss";
+
+html {
+  scroll-behavior: smooth;
+}
+
+@layer utilities {
+  .animate-float {
+    animation: float linear infinite;
+  }
+
+  @keyframes float {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+      opacity: 0.3;
+    }
+    25% {
+      transform: translate(20px, -30px) scale(1.1);
+      opacity: 0.5;
+    }
+    50% {
+      transform: translate(-15px, -60px) scale(0.9);
+      opacity: 0.3;
+    }
+    75% {
+      transform: translate(30px, -40px) scale(1.05);
+      opacity: 0.4;
+    }
+  }
+
+  .animate-glow {
+    animation: glow 2s ease-in-out infinite;
+  }
+
+  @keyframes glow {
+    0%, 100% {
+      box-shadow: 0 0 20px rgba(255, 213, 79, 0.3);
+    }
+    50% {
+      box-shadow: 0 0 40px rgba(255, 213, 79, 0.6);
+    }
+  }
+
+  .gradient-gold {
+    background: linear-gradient(135deg, #FFD54F 0%, #C6A700 100%);
+  }
+
+  .text-gradient-gold {
+    background: linear-gradient(135deg, #FFD54F 0%, #C6A700 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+
