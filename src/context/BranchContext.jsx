@@ -52,12 +52,18 @@ export const BranchProvider = ({ children }) => {
       try {
         if (!user?.id || !user?.token) return;
         const role = (user?.role || '').toString().toUpperCase();
-        // CRITICAL: Non-admins cannot switch; force to user.branchId
-        if (role !== 'ADMIN') {
+        // Lock staff/manager/chef to their assigned branch; customers can choose
+        if (['STAFF', 'MANAGER', 'CHEF'].includes(role)) {
           const forced = user?.branchId ? Number(user.branchId) : null;
           if (forced) {
             setActiveBranchId(forced);
             return;
+          }
+        }
+        if (role === 'CUSTOMER') {
+          const preferred = user?.branchId ? Number(user.branchId) : null;
+          if (preferred && !activeBranchId) {
+            setActiveBranchId(preferred);
           }
         }
         console.info('[Multi-Branch Enhancement] Fetching server-persisted active branch for user', user.id);

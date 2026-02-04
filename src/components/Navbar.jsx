@@ -3,12 +3,14 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ChefHat, ShoppingCart, LogOut, Menu, X, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useBranch } from '../context/BranchContext';
 // Multi-Branch Enhancement
 import BranchSelector from './BranchSelector';
 
 const Navbar = () => {
   const { user, logout, isAuthenticated } = useAuth();
   const { getCartCount } = useCart();
+  const { activeBranchId } = useBranch();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -34,6 +36,7 @@ const Navbar = () => {
   const canOrdersKDS = isAdmin || isManager || isChef || isStaff;
   // UX cleanup: STAFF shouldn't see inventory/feedback management links
   const canBranchOps = isAdmin || isManager;
+  const canFeedbackModeration = isAdmin || isManager;
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
 
   const baseLinkClass = (active) => `text-gray-300 hover:text-[#FFD54F] transition-colors font-medium ${active ? 'text-[#FFD54F]' : ''}`;
@@ -63,10 +66,16 @@ const Navbar = () => {
             ) : (
               <>
                 <Link to="/" className={baseLinkClass(isActive('/'))}>Home</Link>
-                <Link to="/menu" className={baseLinkClass(isActive('/menu'))}>Menu</Link>
-                <Link to="/reservation" className={baseLinkClass(isActive('/reservation'))}>Reservations</Link>
-                <Link to="/feedback" className={baseLinkClass(isActive('/feedback'))}>Feedback</Link>
-                {isAuthenticated && (
+                {!(isAdmin || isManager) && (
+                  <Link to="/menu" className={baseLinkClass(isActive('/menu'))}>Menu</Link>
+                )}
+                {!(isAdmin || isManager) && !isStaff && (
+                  <Link to="/reservation" className={baseLinkClass(isActive('/reservation'))}>Reservations</Link>
+                )}
+                {!(isAdmin || isManager) && !isStaff && (
+                  <Link to="/feedback" className={baseLinkClass(isActive('/feedback'))}>Feedback</Link>
+                )}
+                {isAuthenticated && !isStaff && !(isAdmin || isManager) && (
                   <Link to="/orders" className={baseLinkClass(isActive('/orders'))}>Order History</Link>
                 )}
                 {/* Branch-scoped staff routes (not CHEF) */}
@@ -77,10 +86,10 @@ const Navbar = () => {
                       <Link to="/dashboard/orders" className={baseLinkClass(isActive('/dashboard/orders'))}>Orders (KDS)</Link>
                     )}
                     {canBranchOps && (
-                      <>
-                        <Link to="/inventory" className={baseLinkClass(isActive('/inventory'))}>Inventory</Link>
-                        <Link to="/feedback/moderate" className={baseLinkClass(isActive('/feedback/moderate'))}>Feedback Management</Link>
-                      </>
+                      <Link to="/inventory" className={baseLinkClass(isActive('/inventory'))}>Inventory</Link>
+                    )}
+                    {canFeedbackModeration && (
+                      <Link to="/feedback/moderate" className={baseLinkClass(isActive('/feedback/moderate'))}>Feedback Management</Link>
                     )}
                   </>
                 )}
@@ -92,14 +101,9 @@ const Navbar = () => {
                     <Link to="/staff" className={baseLinkClass(isActive('/staff'))}>Staff</Link>
                   </>
                 )}
-                {/* Multi-Branch Enhancement: Branch selector (desktop) - ADMIN ONLY */}
-                {isAuthenticated && isAdmin && (
-                  <BranchSelector className="bg-gray-800 text-xs px-2 py-1 rounded border border-gray-700" />
-                )}
                 {/* ADMIN */}
-                {isAuthenticated && isAdmin && (
-                  <>
-                    <Link to="/admin/global" className={baseLinkClass(isActive('/admin/global'))}>Global Controls</Link>
+                           {isAuthenticated && isAdmin && (
+                             <>
                     <Link to="/admin/branches" className={baseLinkClass(isActive('/admin/branches'))}>Branch Management</Link>
                   </>
                 )}
@@ -109,6 +113,13 @@ const Navbar = () => {
 
           {/* Desktop Actions */}
           <div className="hidden lg:flex items-center space-x-4">
+            {isAdmin && isAuthenticated && (
+              <div className="flex items-center gap-2 px-3 py-1 bg-gray-800 rounded-lg border border-gray-700">
+                <span className="text-xs font-semibold text-[#FFD54F]">Branch:</span>
+                <BranchSelector className="bg-transparent text-sm px-2 py-1 rounded border-0 text-white" />
+              </div>
+            )}
+            
             <Link to="/cart" className="relative p-2 hover:bg-white/5 rounded-lg transition-colors">
               <ShoppingCart className="w-6 h-6 text-gray-300 hover:text-[#FFD54F] transition-colors" />
               {getCartCount() > 0 && (
@@ -181,9 +192,15 @@ const Navbar = () => {
             ) : (
               <>
                 <Link to="/" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/'))}>Home</Link>
-                <Link to="/menu" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/menu'))}>Menu</Link>
-                <Link to="/reservation" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/reservation'))}>Reservations</Link>
-                <Link to="/feedback" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/feedback'))}>Feedback</Link>
+                {!(isAdmin || isManager) && (
+                  <Link to="/menu" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/menu'))}>Menu</Link>
+                )}
+                {!(isAdmin || isManager) && !isStaff && (
+                  <Link to="/reservation" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/reservation'))}>Reservations</Link>
+                )}
+                {!(isAdmin || isManager) && !isStaff && (
+                  <Link to="/feedback" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/feedback'))}>Feedback</Link>
+                )}
                 <Link to="/cart" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/cart'))}>
                   Cart {getCartCount() > 0 && `(${getCartCount()})`}
                 </Link>
@@ -192,7 +209,7 @@ const Navbar = () => {
             
             {isAuthenticated ? (
               <>
-                {!isChef && (
+                {!isChef && !isStaff && !(isAdmin || isManager) && (
                   <Link to="/orders" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/orders'))}>My Orders</Link>
                 )}
                 {(isAdmin || isManager || isStaff) && (
@@ -204,10 +221,10 @@ const Navbar = () => {
                       <Link to="/dashboard/orders" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/dashboard/orders'))}>Orders (KDS)</Link>
                     )}
                     {canBranchOps && (
-                      <>
-                        <Link to="/inventory" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/inventory'))}>Inventory</Link>
-                        <Link to="/feedback/moderate" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/feedback/moderate'))}>Feedback Management</Link>
-                      </>
+                      <Link to="/inventory" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/inventory'))}>Inventory</Link>
+                    )}
+                    {canFeedbackModeration && (
+                      <Link to="/feedback/moderate" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/feedback/moderate'))}>Feedback Management</Link>
                     )}
                   </>
                 )}
@@ -218,15 +235,8 @@ const Navbar = () => {
                     <Link to="/staff" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/staff'))}>Staff</Link>
                   </>
                 )}
-                {/* Multi-Branch Enhancement: Branch selector (mobile) - ADMIN ONLY */}
-                {isAdmin && (
-                  <div className="px-4">
-                    <BranchSelector className="w-full bg-gray-800 text-xs px-2 py-2 rounded border border-gray-700" />
-                  </div>
-                )}
                 {isAdmin && (
                   <>
-                    <Link to="/admin/global" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/admin/global'))}>Global Controls</Link>
                     <Link to="/admin/branches" onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass(isActive('/admin/branches'))}>Branch Management</Link>
                   </>
                 )}

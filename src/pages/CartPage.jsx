@@ -3,15 +3,21 @@ import { useNavigate } from 'react-router-dom';
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useBranch } from '../context/BranchContext';
+import BranchSelector from '../components/BranchSelector';
 import { mockCreateOrder } from '../utils/mockAPI';
 import { createOrder } from '../services/api';
 
 const CartPage = () => {
   const { cart, removeFromCart, updateQuantity, clearCart, getCartTotal, getCartCount } = useCart();
   const { isAuthenticated, user } = useAuth();
+  const { activeBranchId } = useBranch();
   const navigate = useNavigate();
   const [loading, setLoading] = React.useState(false);
   const [success, setSuccess] = React.useState(false);
+  const [error, setError] = React.useState('');
+
+  const showBranchSelector = user?.role === 'CUSTOMER';
 
   const handleCheckout = async () => {
     if (!isAuthenticated) {
@@ -19,28 +25,26 @@ const CartPage = () => {
       return;
     }
 
+    if (!activeBranchId) {
+      setError('Please select a branch before placing your order.');
+      return;
+    }
+
     setLoading(true);
+    setError('');
     try {
-      const useLive = localStorage.getItem('useLiveAPI') === 'true';
-      if (useLive && user?.token) {
-        // Attempt backend order creation; fallback to mock if it fails
-        try {
-          const itemsPayload = cart.map(item => ({
-            menuItemId: item.id,
-            quantity: item.quantity,
-            price: item.price,
-          }));
-          const payload = {
-            items: itemsPayload,
-            branchId: user.branchId || 1,
-            total: getCartTotal(),
-          };
-          const res = await createOrder(payload, user.token);
-          if (!res?.id) throw new Error('Backend order creation failed');
-        } catch (e) {
-          console.warn('Backend order failed, falling back to mock:', e?.message || e);
-          await mockCreateOrder(cart, getCartTotal());
-        }
+      if (user?.token) {
+        const itemsPayload = cart.map(item => ({
+          menuItemId: item.id,
+          quantity: item.quantity,
+          price: item.price,
+        }));
+        const payload = {
+          items: itemsPayload,
+          branchId: activeBranchId,
+          total: getCartTotal(),
+        };
+        await createOrder(payload, user.token);
       } else {
         await mockCreateOrder(cart, getCartTotal());
       }
@@ -51,6 +55,7 @@ const CartPage = () => {
       }, 2000);
     } catch (error) {
       console.error('Checkout failed:', error);
+      setError(error?.message || 'Order failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -96,6 +101,13 @@ const CartPage = () => {
           <h1 className="text-4xl sm:text-5xl font-bold text-gradient-gold mb-2">Your Cart</h1>
           <p className="text-gray-400">{getCartCount()} {getCartCount() === 1 ? 'item' : 'items'} in your cart</p>
         </div>
+
+        {showBranchSelector && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
+            <span className="text-sm font-semibold text-[#FFD54F]">Select Branch</span>
+            <BranchSelector className="bg-gray-800 text-sm px-3 py-2 rounded border border-gray-700 w-full sm:w-72" />
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Cart Items */}
@@ -185,9 +197,20 @@ const CartPage = () => {
                 </span>
               </div>
 
+              {error && (
+                <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">
+                  {error}
+                </div>
+              )}
+              {!activeBranchId && !error && (
+                <div className="rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-3 text-sm text-yellow-300">
+                  Please select a branch before placing your order.
+                </div>
+              )}
+
               <button
                 onClick={handleCheckout}
-                disabled={loading}
+                disabled={loading || !activeBranchId}
                 className="w-full py-4 gradient-gold text-black font-bold text-lg rounded-lg hover:shadow-lg hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
               >
                 {loading ? 'Processing...' : isAuthenticated ? 'Proceed to Checkout' : 'Login to Checkout'}

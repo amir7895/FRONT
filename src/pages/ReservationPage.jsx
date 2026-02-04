@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useBranch } from '../context/BranchContext';
 import { mockCreateReservation, mockCheckAvailability } from '../utils/mockAPI';
 import { createReservation, getReservations } from '../services/api';
+import BranchSelector from '../components/BranchSelector';
 import { mapBackendReservationsToUI } from '../utils/reservationMapper';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -29,6 +30,8 @@ const ReservationPage = () => {
   const [fetchingReservations, setFetchingReservations] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
+  const showBranchSelector = user?.role === 'CUSTOMER';
+
   const timeSlots = [
     '17:00', '17:30', '18:00', '18:30', '19:00', '19:30',
     '20:00', '20:30', '21:00', '21:30', '22:00'
@@ -48,14 +51,13 @@ const ReservationPage = () => {
   };
 
   const fetchMyReservations = async (showLoader = true) => {
-    if (!isAuthenticated || !user?.token) return;
+    if (!isAuthenticated || !user?.token || !activeBranchId) return;
     if (showLoader) setFetchingReservations(true);
     try {
       const useLive = localStorage.getItem('useLiveAPI') === 'true';
       if (useLive && user?.token) {
         try {
-          const branchId = activeBranchId || user.branchId || 1;
-          const backendRes = await getReservations(branchId, user.token);
+          const backendRes = await getReservations(activeBranchId, user.token);
           setMyReservations(mapBackendReservationsToUI(backendRes));
         } catch (e) {
           console.warn('Reservations fetch failed, fallback to mock:', e?.message || e);
@@ -89,16 +91,21 @@ const ReservationPage = () => {
       return;
     }
 
+    if (!activeBranchId) {
+      setError('Please select a branch before making a reservation');
+      return;
+    }
+
     setLoading(true);
     try {
       const useLive = localStorage.getItem('useLiveAPI') === 'true';
       if (useLive && user?.token) {
         try {
           const payload = {
-            branchId: user.branchId || 1,
+            branchId: activeBranchId,
             date: formData.date,
             time: formData.time,
-            guests: formData.guests,
+            guests: Number(formData.guests),
             notes: formData.specialRequests,
           };
           const res = await createReservation(payload, user.token);
@@ -179,6 +186,15 @@ const ReservationPage = () => {
           </p>
         </div>
 
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center gap-3">
+          {showBranchSelector && (
+            <>
+              <span className="text-sm font-semibold text-[#FFD54F]">Select Branch</span>
+              <BranchSelector className="bg-gray-800 text-sm px-3 py-2 rounded border border-gray-700 w-full sm:w-72" />
+            </>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Form */}
           <div className="bg-gradient-to-br from-gray-800/80 to-gray-900/80 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-8 shadow-2xl">
@@ -190,6 +206,11 @@ const ReservationPage = () => {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              {!activeBranchId && (
+                <div className="p-4 rounded-lg border border-yellow-500/40 bg-yellow-500/10">
+                  <p className="text-yellow-300 text-sm">Please select a branch to continue.</p>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-[#FFD54F] mb-2">

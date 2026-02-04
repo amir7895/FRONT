@@ -12,6 +12,7 @@ const OrdersKDS = () => {
   const { user } = useAuth();
   const { activeBranchId } = useBranch();
   const role = (user?.role || 'CUSTOMER').toUpperCase();
+  const isStaff = role === 'STAFF';
   if (!['STAFF','MANAGER','ADMIN','CHEF'].includes(role)) {
     return <AccessDenied />;
   }
@@ -70,6 +71,7 @@ const OrdersKDS = () => {
   }, [orders]);
 
   const handleStatusUpdate = async (orderId, nextStatus) => {
+    if (isStaff) return; // STAFF can view only
     const useLive = localStorage.getItem('useLiveAPI') === 'true';
     if (!useLive || !user?.token) return; // live-only updates
     try {
@@ -115,9 +117,9 @@ const OrdersKDS = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <KDSColumn title="Pending" icon={<ChefHat className="w-5 h-5 text-orange-400" />} orders={grouped.pending} onUpdate={handleStatusUpdate} />
-          <KDSColumn title="In Progress" icon={<Truck className="w-5 h-5 text-blue-400" />} orders={grouped.inprogress} onUpdate={handleStatusUpdate} />
-          <KDSColumn title="Ready" icon={<Package className="w-5 h-5 text-purple-400" />} orders={grouped.ready} onUpdate={handleStatusUpdate} />
+          <KDSColumn title="Pending" icon={<ChefHat className="w-5 h-5 text-orange-400" />} orders={grouped.pending} onUpdate={handleStatusUpdate} readOnly={isStaff} />
+          <KDSColumn title="In Progress" icon={<Truck className="w-5 h-5 text-blue-400" />} orders={grouped.inprogress} onUpdate={handleStatusUpdate} readOnly={isStaff} />
+          <KDSColumn title="Ready" icon={<Package className="w-5 h-5 text-purple-400" />} orders={grouped.ready} onUpdate={handleStatusUpdate} readOnly={isStaff} />
         </div>
       </div>
     </div>
@@ -126,7 +128,7 @@ const OrdersKDS = () => {
 
 export default OrdersKDS;
 
-const KDSColumn = ({ title, icon, orders, onUpdate }) => {
+const KDSColumn = ({ title, icon, orders, onUpdate, readOnly }) => {
   return (
     <div className="bg-gradient-to-br from-gray-800/80 to-gray-900/80 rounded-xl border border-gray-700/50 p-4">
       <div className="flex items-center gap-2 mb-4">
@@ -150,7 +152,7 @@ const KDSColumn = ({ title, icon, orders, onUpdate }) => {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-white font-bold">${order.total.toFixed(2)}</span>
-              <KDSActions order={order} onUpdate={onUpdate} />
+              <KDSActions order={order} onUpdate={onUpdate} readOnly={readOnly} />
             </div>
           </div>
         ))}
@@ -162,10 +164,16 @@ const KDSColumn = ({ title, icon, orders, onUpdate }) => {
   );
 };
 
-const KDSActions = ({ order, onUpdate }) => {
+const KDSActions = ({ order, onUpdate, readOnly }) => {
   const [updating, setUpdating] = React.useState(false);
   const [next, setNext] = React.useState(order.status);
   const statuses = ['pending','preparing','ready','delivering','completed','cancelled'];
+
+  if (readOnly) {
+    return (
+      <span className="text-xs text-gray-300">Status: {order.status}</span>
+    );
+  }
 
   const apply = async () => {
     setUpdating(true);

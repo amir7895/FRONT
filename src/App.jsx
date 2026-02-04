@@ -17,7 +17,6 @@ import InventoryPage from './pages/InventoryPage';
 import InventoryEditPage from './pages/InventoryEditPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import StaffManagementPage from './pages/StaffManagementPage';
-import GlobalControlsPage from './pages/GlobalControlsPage';
 import BranchManagementPage from './pages/BranchManagementPage';
 import FeedbackKDS from './pages/FeedbackKDS';
 // Multi-Branch Enhancement
@@ -109,14 +108,6 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['ADMIN', 'MANAGER']} requireBranchMatch>
               <><FeedbackKDS /><Footer /></>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/global"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <><GlobalControlsPage /><Footer /></>
             </ProtectedRoute>
           }
         />

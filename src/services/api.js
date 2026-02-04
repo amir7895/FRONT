@@ -61,7 +61,11 @@ export const createOrder = async (order, token) => {
     },
     body: JSON.stringify(order)
   });
-  return await response.json();
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.message || 'Order creation failed');
+  }
+  return data;
 };
 
 export const updateOrderStatus = async (orderId, status, token) => {
@@ -202,6 +206,8 @@ export const listBranches = async (token) => {
   });
   return data;
 };
+
+// Multi-Branch Enhancement: Seed sample branches (ADMIN only)
 
 // Multi-Branch Enhancement: Get analytics for a branch
 export const getBranchAnalytics = async (branchId, token) => {

@@ -5,6 +5,7 @@ import { mockSubmitFeedback } from '../utils/mockAPI';
 import { useAuth } from '../context/AuthContext';
 import { useBranch } from '../context/BranchContext';
 import { createFeedback, getFeedback } from '../services/api';
+import BranchSelector from '../components/BranchSelector';
 import { mapBackendFeedbacksToUI } from '../utils/feedbackMapper';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -28,6 +29,8 @@ const FeedbackPage = () => {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [showAllFeedback, setShowAllFeedback] = useState(false);
 
+  const showBranchSelector = user?.role === 'CUSTOMER';
+
   const categories = [
     { value: 'food', label: 'Food Quality' },
     { value: 'service', label: 'Service' },
@@ -36,19 +39,17 @@ const FeedbackPage = () => {
   ];
 
   const fetchMyFeedback = async (showLoader = true) => {
-    if (!isAuthenticated || !user?.token) return;
+    if (!isAuthenticated || !user?.token || !activeBranchId) return;
     if (showLoader) setFetchingFeedback(true);
     try {
-      const useLive = localStorage.getItem('useLiveAPI') === 'true';
-      if (useLive && user?.token) {
+      if (user?.token) {
         try {
-          const branchId = activeBranchId || user.branchId || 1;
-          const backendFb = await getFeedback(branchId, user.token);
+          const backendFb = await getFeedback(activeBranchId, user.token);
           const mappedFeedback = mapBackendFeedbacksToUI(backendFb);
-          
+
           // Store all branch feedback
           setAllBranchFeedback(mappedFeedback);
-          
+
           // Filter to show only current user's feedback
           const myFb = mappedFeedback.filter(fb => fb.userId === user.id);
           setMyFeedback(myFb);
@@ -85,13 +86,17 @@ const FeedbackPage = () => {
       return;
     }
 
+    if (!activeBranchId) {
+      alert('Please select a branch before submitting feedback');
+      return;
+    }
+
     setLoading(true);
     try {
-      const useLive = localStorage.getItem('useLiveAPI') === 'true';
-      if (useLive && user?.token) {
+      if (user?.token) {
         try {
           const payload = {
-            branchId: user.branchId || 1,
+            branchId: activeBranchId,
             rating: formData.rating,
             comment: formData.message,
           };
@@ -148,10 +153,24 @@ const FeedbackPage = () => {
           </p>
         </div>
 
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center gap-3">
+          {showBranchSelector && (
+            <>
+              <span className="text-sm font-semibold text-[#FFD54F]">Select Branch</span>
+              <BranchSelector className="bg-gray-800 text-sm px-3 py-2 rounded border border-gray-700 w-full sm:w-72" />
+            </>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Form */}
           <div className="bg-gradient-to-br from-gray-800/80 to-gray-900/80 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-8 shadow-2xl">
             <form onSubmit={handleSubmit} className="space-y-6">
+              {!activeBranchId && (
+                <div className="p-4 rounded-lg border border-yellow-500/40 bg-yellow-500/10">
+                  <p className="text-yellow-300 text-sm">Please select a branch to continue.</p>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-semibold text-[#FFD54F] mb-4 text-center">
                   HOW WOULD YOU RATE YOUR EXPERIENCE?
